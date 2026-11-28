@@ -32,7 +32,7 @@ class ExtensionInventoryTests(unittest.TestCase):
     def test_invalid_root(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            self.assertIn("not a directory", inventory(root / "missing.txt")[1][0])
+            self.assertIn("does not exist", inventory(root / "missing.txt")[1][0])
             file = root / "file"
             file.touch()
             self.assertIn("not a directory", inventory(file)[1][0])
