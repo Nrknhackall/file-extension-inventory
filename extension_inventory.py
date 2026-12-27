@@ -20,7 +20,12 @@ def inventory(root: Path) -> tuple[dict[str, dict[str, int]], list[str]]:
         return {}, [f"path does not exist: {root}"]
     if not root.is_dir():
         return {}, [f"path is not a directory: {root}"]
-    for current, dirs, files in os.walk(root, followlinks=False):
+
+    def record_walk_error(exc: OSError) -> None:
+        location = exc.filename or root
+        errors.append(f"cannot scan directory {location}: {exc.strerror or exc}")
+
+    for current, dirs, files in os.walk(root, followlinks=False, onerror=record_walk_error):
         dirs[:] = sorted(d for d in dirs if not (Path(current) / d).is_symlink())
         for filename in sorted(files):
             path = Path(current) / filename
@@ -63,7 +68,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Groups: {len(ordered)}")
         for error in errors:
             print(f"WARNING: {error}", file=sys.stderr)
-    return 0
+    return 1 if errors else 0
 
 
 if __name__ == "__main__":

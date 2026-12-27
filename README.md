@@ -14,7 +14,7 @@ python extension_inventory.py C:\work\assets --json
 python extension_inventory.py C:\work\assets --top 10
 ```
 
-Files without a suffix (including dotfiles such as `.env`) are grouped as `[no extension]`. The text report sorts by total bytes descending; JSON output includes per-group `count` and `bytes`. Exit code 2 indicates an invalid directory. Files are only stat'ed; symlinks are not followed.
+Files without a suffix (including dotfiles such as `.env`) are grouped as `[no extension]`. The text report sorts by total bytes descending; JSON output includes per-group `count` and `bytes`. Files are only stat'ed; symlinks are not followed. Exit code 0 indicates a complete scan, 1 indicates a partial scan with reported errors, and 2 indicates an invalid directory.
 
 ## Tests
 
