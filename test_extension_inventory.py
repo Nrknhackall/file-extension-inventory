@@ -37,6 +37,24 @@ class ExtensionInventoryTests(unittest.TestCase):
             file.touch()
             self.assertIn("not a directory", inventory(file)[1][0])
 
+    def test_cli_reports_partial_inventory_when_directory_traversal_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "visible.txt").write_bytes(b"ok")
+
+            def walk_with_error(path, followlinks=False, onerror=None):
+                error = PermissionError("permission denied")
+                error.filename = str(root / "restricted")
+                if onerror is not None:
+                    onerror(error)
+                yield str(root), [], ["visible.txt"]
+
+            with patch("extension_inventory.os.walk", side_effect=walk_with_error):
+                with patch("sys.stdout") as stdout, patch("sys.stderr") as stderr:
+                    self.assertEqual(main([str(root)]), 1)
+            self.assertIn(".txt", "".join(call.args[0] for call in stdout.write.call_args_list))
+            self.assertIn("WARNING: cannot scan directory", "".join(call.args[0] for call in stderr.write.call_args_list))
+
     def test_symlink_file_is_ignored(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
