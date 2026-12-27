@@ -16,6 +16,8 @@ def extension_for(name: str) -> str:
 def inventory(root: Path) -> tuple[dict[str, dict[str, int]], list[str]]:
     totals: dict[str, dict[str, int]] = {}
     errors: list[str] = []
+    if root.is_symlink():
+        return {}, [f"path is a symbolic link: {root}"]
     if not root.exists():
         return {}, [f"path does not exist: {root}"]
     if not root.is_dir():
@@ -52,7 +54,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.top is not None and args.top < 1:
         parser.error("--top must be at least 1")
     groups, errors = inventory(args.directory)
-    if errors and not args.directory.exists() or (args.directory.exists() and not args.directory.is_dir()):
+    if args.directory.is_symlink() or not args.directory.exists() or not args.directory.is_dir():
         for error in errors:
             print(f"ERROR: {error}", file=sys.stderr)
         return 2

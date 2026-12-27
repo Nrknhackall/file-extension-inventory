@@ -68,6 +68,23 @@ class ExtensionInventoryTests(unittest.TestCase):
             groups, _ = inventory(root)
             self.assertNotIn(".txt", groups)
 
+    def test_symlink_directory_root_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / "target"
+            target.mkdir()
+            (target / "inside.txt").write_text("synthetic", encoding="utf-8")
+            alias = root / "alias"
+            try:
+                alias.symlink_to(target, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("directory symlink creation unavailable")
+
+            self.assertEqual(inventory(alias), ({}, [f"path is a symbolic link: {alias}"]))
+            with patch("sys.stderr") as error_output:
+                self.assertEqual(main([str(alias), "--json"]), 2)
+            self.assertIn("symbolic link", "".join(call.args[0] for call in error_output.write.call_args_list))
+
     def test_json_cli_and_top(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
